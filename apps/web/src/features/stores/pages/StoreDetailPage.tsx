@@ -7,12 +7,18 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useStore } from '../hooks/use-store';
 import { useStoreItems } from '../hooks/use-store-items';
 import { StoreItemsGrid } from '../components/StoreItemsGrid';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreDetailPage() {
   const { id = '' } = useParams();
   const { data: session } = authClient.useSession();
 
   const { data: store, isPending: isStorePending } = useStore(id);
+
+  usePageMeta(
+    store?.store_name ?? 'Store',
+    store ? `Order from ${store.store_name}, ${store.store_address}, on MiaGo.` : undefined,
+  );
 
   const {
     data: items,

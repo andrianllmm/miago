@@ -2,8 +2,11 @@ import { useStores } from '../hooks/use-stores';
 import { StoreCard } from '../components/StoreCard';
 
 import { Spinner } from '@/shared/components/ui/spinner';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreListPage() {
+  usePageMeta('Browse stores', 'Find local food stores delivering in Miagao and UPV Miagao.');
+
   const { data: stores, isPending } = useStores();
 
   if (isPending) {

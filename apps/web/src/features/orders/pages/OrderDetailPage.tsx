@@ -6,8 +6,11 @@ import { currencyFormatter } from '@/shared/lib/currencyFormatter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { OrderStatusBadge } from '../component/OrderStatusBadge';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function OrderDetailPage() {
+  usePageMeta('Order details');
+
   const { id = '' } = useParams();
   const { data: order, isPending } = useOrder(id);
 

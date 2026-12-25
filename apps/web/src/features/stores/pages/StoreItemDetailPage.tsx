@@ -11,12 +11,18 @@ import { Button } from '@/shared/components/ui/button';
 
 import { ArrowLeft } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreItemDetailPage() {
   const { id: itemId = '' } = useParams();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const { data: item, isPending: isItemPending } = useStoreItem(itemId, true);
   const { data: store, isPending: isStorePending } = useStore(item?.store_id ?? '');
+
+  usePageMeta(
+    item?.name ?? 'Item',
+    item && store ? `Order ${item.name} from ${store.store_name} on MiaGo.` : undefined,
+  );
 
   const canManage = Boolean(
     session && session.user.role === 'vendor' && store?.user_id === session.user.id,

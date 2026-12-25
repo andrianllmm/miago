@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/ui/button';
 import { OrderCard } from '../component/OrderCard';
 import { OrderActionDialog } from '../component/OrderActionDialog';
 import { useCancelOrder } from '../hooks/use-cancel-order';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 function OrderSection({
   title,
@@ -97,6 +98,8 @@ function OrderSection({
 }
 
 export function OrderListPage() {
+  usePageMeta('My orders');
+
   const { data: orders, isPending } = useOrders();
   const cancel = useCancelOrder();
   const [activeLimit, setActiveLimit] = useState(3);

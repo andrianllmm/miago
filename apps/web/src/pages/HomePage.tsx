@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authClient } from '@/shared/lib/authClient';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export const HomePage = () => {
+  usePageMeta();
+
   const navigate = useNavigate();
   const { data: session, isPending } = authClient.useSession();
 

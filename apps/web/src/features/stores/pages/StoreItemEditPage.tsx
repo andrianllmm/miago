@@ -12,8 +12,11 @@ import { StoreItemForm } from '../components/StoreItemForm';
 import { DeleteStoreItemDialog } from '../components/DeleteStoreItemDialog';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft } from '@hugeicons/core-free-icons';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreItemEditPage() {
+  usePageMeta('Edit item');
+
   const navigate = useNavigate();
   const { id: itemId = '' } = useParams();
   const { data: session, isPending: isSessionPending } = authClient.useSession();

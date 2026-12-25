@@ -5,8 +5,11 @@ import { StoreItemsGrid } from '../components/StoreItemsGrid';
 import { StoreItemsFilters } from '../components/StoreItemsFilters';
 
 import { useStoreFilters } from '../hooks/use-store-filters';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function ItemsPage() {
+  usePageMeta('Browse food', 'Browse food from local stores in Miagao and order for delivery.');
+
   const {
     keyword,
     sortBy,

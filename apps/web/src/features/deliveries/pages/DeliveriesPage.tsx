@@ -5,8 +5,11 @@ import { useActiveDeliveries } from '../hooks/use-active-deliveries';
 import { useUpdateDeliveryStatus } from '../hooks/use-update-delivery-status';
 import { OrderCard } from '../../orders/component/OrderCard';
 import { OrderActionDialog } from '../../orders/component/OrderActionDialog';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function DeliveriesPage() {
+  usePageMeta('Active deliveries');
+
   const { data: activeDeliveries, isPending } = useActiveDeliveries();
   const updateDeliveryStatus = useUpdateDeliveryStatus();
 

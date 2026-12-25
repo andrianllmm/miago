@@ -7,8 +7,11 @@ import { Button } from '@/shared/components/ui/button';
 import { useStore } from '../hooks/use-store';
 import { useUpdateStore } from '../hooks/use-update-store';
 import { StoreProfileForm } from '../components/StoreProfileForm';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreEditPage() {
+  usePageMeta('Edit store');
+
   const navigate = useNavigate();
   const { id = '' } = useParams();
 

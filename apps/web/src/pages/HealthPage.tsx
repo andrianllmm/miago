@@ -1,11 +1,14 @@
 import { apiClient, ApiError } from '@/shared/lib/apiClient';
 import { useEffect, useState } from 'react';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 type HealthResponse = {
   status: string;
 };
 
 export const HealthPage = () => {
+  usePageMeta('System health');
+
   const [status, setStatus] = useState<string>('Checking...');
   const [error, setError] = useState<string | null>(null);
 
