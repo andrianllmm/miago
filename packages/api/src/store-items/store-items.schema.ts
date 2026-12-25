@@ -38,7 +38,7 @@ export const createStoreItemSchema = z.object({
   description: z.string().trim().max(1000, 'Description is too long').optional(),
   price: z.number('Invalid price').min(0, 'Price must be at least 0'),
   is_available: z.boolean().optional(),
-  image_url: z.url().trim().max(2048, 'Image URL is too long').optional(),
+  image_key: z.string().max(255).optional(),
 });
 
 export const updateStoreItemSchema = z.object({
@@ -51,7 +51,7 @@ export const updateStoreItemSchema = z.object({
   description: z.string().trim().max(1000, 'Description is too long').optional(),
   price: z.number('Invalid price').min(0, 'Price must be at least 0').optional(),
   is_available: z.boolean().optional(),
-  image_url: z.url().trim().max(2048, 'Image URL is too long').optional(),
+  image_key: z.string().max(255).optional(),
 });
 
 export type StoreItem = z.infer<typeof storeItemSchema>;

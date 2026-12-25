@@ -1,107 +1,15 @@
 import type { Request, Response } from 'express';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { randomUUID } from 'node:crypto';
-import z from 'zod';
-import os from 'node:os';
-import { createStoreItemSchema, updateStoreItemSchema } from '@repo/api';
+import type {
+  CreateStoreItemInput,
+  ImageUploadRequest,
+  StoreItemsQuery,
+  UpdateStoreItemInput,
+} from '@repo/api';
 import { StoreItemsService } from './store-items.service.js';
 import { AuthRequest } from '../../common/middleware/auth.middleware.js';
-import { StoreItemsQuery } from '@repo/api';
 
 function isForbiddenError(error: unknown) {
   return error instanceof Error && error.message === 'Forbidden';
-}
-
-const uploadsDir = process.env.UPLOADS_DIR ?? path.join(os.tmpdir(), 'miago-uploads');
-const allowedImageMimeTypes = new Map<string, string>([
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
-]);
-
-function preprocessCreateBody(body: any) {
-  return {
-    name: typeof body.name === 'string' ? body.name.trim() : body.name,
-    description:
-      typeof body.description === 'string' ? body.description.trim() || undefined : undefined,
-    price: body.price === undefined || body.price === '' ? undefined : Number(body.price),
-    is_available:
-      typeof body.is_available === 'boolean'
-        ? body.is_available
-        : typeof body.is_available === 'string'
-          ? body.is_available === 'true'
-          : undefined,
-    image_url: typeof body.image_url === 'string' ? body.image_url.trim() || undefined : undefined,
-  };
-}
-
-function preprocessUpdateBody(body: any) {
-  const out: Record<string, unknown> = {};
-
-  if (Object.prototype.hasOwnProperty.call(body, 'name')) {
-    out.name = typeof body.name === 'string' ? body.name.trim() : body.name;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, 'description')) {
-    out.description =
-      typeof body.description === 'string' ? body.description.trim() || undefined : undefined;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, 'price')) {
-    out.price = body.price === '' || body.price === undefined ? undefined : Number(body.price);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, 'is_available')) {
-    const v = body.is_available;
-    out.is_available =
-      typeof v === 'boolean' ? v : v === 'true' ? true : v === 'false' ? false : undefined;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, 'image_url')) {
-    out.image_url =
-      typeof body.image_url === 'string' ? body.image_url.trim() || undefined : undefined;
-  }
-
-  return out;
-}
-
-async function saveUploadedImage(file: Express.Multer.File) {
-  const extension = allowedImageMimeTypes.get(file.mimetype);
-
-  if (!extension) {
-    throw new Error('Only jpeg, jpg, png, and webp images are allowed');
-  }
-
-  await mkdir(uploadsDir, { recursive: true });
-
-  const filename = `${randomUUID()}${extension}`;
-  const filePath = path.join(uploadsDir, filename);
-
-  await writeFile(filePath, file.buffer);
-
-  return {
-    filename,
-    filePath,
-  };
-}
-
-function buildPublicImageUrl(req: Request, filename: string) {
-  return `${req.protocol}://${req.get('host')}/uploads/${filename}`;
-}
-
-async function removeFile(filePath?: string | null) {
-  if (!filePath) {
-    return;
-  }
-
-  try {
-    await unlink(filePath);
-  } catch (error) {
-    if (!(error instanceof Error) || (error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw error;
-    }
-  }
 }
 
 export class StoreItemsController {
@@ -152,84 +60,43 @@ export class StoreItemsController {
     }
   };
 
-  create = async (req: Request, res: Response): Promise<Response> => {
-    const authReq = req as AuthRequest & { file?: Express.Multer.File };
-    let uploadedFilePath: string | null = null;
+  createImageUpload = async (req: Request, res: Response): Promise<Response> => {
+    const { user } = req as AuthRequest;
+    const { content_type: contentType } = req.body as ImageUploadRequest;
+    const upload = await this.service.createImageUpload(user!.id, contentType);
 
-    try {
-      const pre = preprocessCreateBody(req.body);
-      const parsedBody = createStoreItemSchema.parse(pre);
-      const uploadedImage = authReq.file ? await saveUploadedImage(authReq.file) : null;
-
-      uploadedFilePath = uploadedImage?.filePath ?? null;
-
-      const createInput = {
-        ...parsedBody,
-        image_url: uploadedImage
-          ? buildPublicImageUrl(req, uploadedImage.filename)
-          : parsedBody.image_url,
-      };
-
-      const result = await this.service.create(authReq.user!.id, createInput);
-
-      if (!result) {
-        await removeFile(uploadedFilePath);
-        return res.status(404).json({ message: 'Not found' });
-      }
-
-      return res.status(201).json(result);
-    } catch (error) {
-      await removeFile(uploadedFilePath);
-
-      if (isForbiddenError(error)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: 'Invalid request body', issues: error.issues });
-      }
-
-      throw error;
+    if (!upload) {
+      return res.status(404).json({ message: 'Not found' });
     }
+
+    return res.status(201).json(upload);
+  };
+
+  create = async (req: Request, res: Response): Promise<Response> => {
+    const { user } = req as AuthRequest;
+    const result = await this.service.create(user!.id, req.body as CreateStoreItemInput);
+
+    if (!result) {
+      return res.status(404).json({ message: 'Not found' });
+    }
+
+    return res.status(201).json(result);
   };
 
   update = async (req: Request, res: Response): Promise<Response> => {
-    const authReq = req as AuthRequest & { file?: Express.Multer.File };
-    let uploadedFilePath: string | null = null;
-
     try {
-      const { itemId } = z.object({ itemId: z.uuid() }).parse(req.params);
-      const pre = preprocessUpdateBody(req.body);
-      const parsedBody = updateStoreItemSchema.parse(pre);
-      const uploadedImage = authReq.file ? await saveUploadedImage(authReq.file) : null;
-
-      uploadedFilePath = uploadedImage?.filePath ?? null;
-
-      const updatePayload: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(parsedBody)) {
-        if (value !== undefined) updatePayload[key] = value;
-      }
-      if (uploadedImage) {
-        updatePayload.image_url = buildPublicImageUrl(req, uploadedImage.filename);
-      }
-
-      const result = await this.service.update(authReq.user!.id, itemId, updatePayload as any);
+      const { user } = req as AuthRequest;
+      const { itemId } = req.params as { itemId: string };
+      const result = await this.service.update(user!.id, itemId, req.body as UpdateStoreItemInput);
 
       if (!result) {
-        await removeFile(uploadedFilePath);
         return res.status(404).json({ message: 'Not found' });
       }
 
       return res.json(result);
     } catch (error) {
-      await removeFile(uploadedFilePath);
-
       if (isForbiddenError(error)) {
         return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: 'Invalid request body', issues: error.issues });
       }
 
       throw error;

@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import validate from 'express-zod-safe';
 import z from 'zod';
-import { storeItemImageUpload } from './store-items.upload.js';
 
 import { requireAuth } from '../../common/middleware/auth.middleware.js';
 import { requireRole } from '../../common/middleware/rbac.middleware.js';
-import { storeItemsQuerySchema } from '@repo/api';
+import {
+  createStoreItemSchema,
+  imageUploadRequestSchema,
+  storeItemsQuerySchema,
+  updateStoreItemSchema,
+} from '@repo/api';
 import { StoreItemsController } from './store-items.controller.js';
 
 const router = Router();
@@ -20,10 +24,18 @@ router.get('/', validate({ query: storeItemsQuerySchema }), controller.getAll);
 router.get('/:itemId', validate({ params: storeItemParamsSchema }), controller.getById);
 
 router.post(
+  '/image-uploads',
+  requireAuth,
+  requireRole('vendor'),
+  validate({ body: imageUploadRequestSchema }),
+  controller.createImageUpload,
+);
+
+router.post(
   '/',
   requireAuth,
   requireRole('vendor'),
-  storeItemImageUpload.single('image'),
+  validate({ body: createStoreItemSchema }),
   controller.create,
 );
 
@@ -31,8 +43,7 @@ router.patch(
   '/:itemId',
   requireAuth,
   requireRole('vendor'),
-  validate({ params: z.object({ itemId: z.uuid() }) }),
-  storeItemImageUpload.single('image'),
+  validate({ params: storeItemParamsSchema, body: updateStoreItemSchema }),
   controller.update,
 );
 

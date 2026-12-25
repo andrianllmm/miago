@@ -2,12 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createStoreItemSchema, type CreateStoreItemInput } from '@repo/api';
+import {
+  createStoreItemSchema,
+  IMAGE_CONTENT_TYPES,
+  imageUploadRequestSchema,
+  type CreateStoreItemInput,
+} from '@repo/api';
 
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shared/components/ui/field';
 import { Input } from '@/shared/components/ui/input';
+import { Progress } from '@/shared/components/ui/progress';
 import { Textarea } from '@/shared/components/ui/textarea';
 import {
   InputGroup,
@@ -15,12 +21,15 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/shared/components/ui/input-group';
+import { uploadImage } from '@/shared/lib/uploadImage';
+
+import { createItemImageUpload } from '../api/store-items-api';
 
 interface StoreItemFormProps {
   submitLabel: string;
   defaultValues?: Partial<CreateStoreItemInput> | undefined;
   defaultImageUrl?: string | undefined;
-  onSubmit: (values: FormData) => Promise<void> | void;
+  onSubmit: (values: CreateStoreItemInput) => Promise<void> | void;
   actions?: ReactNode;
   resetOnSuccess?: boolean;
 }
@@ -30,7 +39,6 @@ const EMPTY_VALUES: CreateStoreItemInput = {
   description: undefined,
   price: 0,
   is_available: true,
-  image_url: undefined,
 };
 
 function sanitizePreviewUrl(value: string | null | undefined): string | null {
@@ -57,6 +65,14 @@ function sanitizePreviewUrl(value: string | null | undefined): string | null {
   return null;
 }
 
+function parseImage(file: File) {
+  return imageUploadRequestSchema.safeParse({ content_type: file.type, size: file.size });
+}
+
+function getImageError(file: File): string | null {
+  return parseImage(file).error?.issues[0]?.message ?? null;
+}
+
 export function StoreItemForm({
   submitLabel,
   defaultValues,
@@ -68,6 +84,10 @@ export function StoreItemForm({
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const previewObjectUrlRef = useRef<string | null>(null);
 
+  const uploadedImageKeyRef = useRef<string | undefined>(undefined);
+
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(sanitizePreviewUrl(defaultImageUrl));
 
@@ -98,6 +118,8 @@ export function StoreItemForm({
       previewObjectUrlRef.current = null;
     }
 
+    uploadedImageKeyRef.current = undefined;
+    setImageError(file && getImageError(file));
     setSelectedImage(file);
 
     if (file) {
@@ -110,27 +132,30 @@ export function StoreItemForm({
     setPreviewUrl(sanitizePreviewUrl(defaultImageUrl));
   }
 
+  async function uploadSelectedImage(): Promise<string | undefined> {
+    // Reuse a finished upload when saving failed and the vendor tries again.
+    if (!selectedImage || uploadedImageKeyRef.current) return uploadedImageKeyRef.current;
+
+    const upload = await createItemImageUpload(parseImage(selectedImage).data!);
+
+    setUploadProgress(0);
+
+    try {
+      await uploadImage(upload, selectedImage, setUploadProgress);
+    } finally {
+      setUploadProgress(null);
+    }
+
+    uploadedImageKeyRef.current = upload.key;
+
+    return upload.key;
+  }
+
   async function submit(values: CreateStoreItemInput) {
     try {
-      const formData = new FormData();
+      const imageKey = await uploadSelectedImage();
 
-      formData.append('name', values.name);
-      formData.append('price', String(values.price));
-      formData.append('is_available', String(values.is_available ?? true));
-
-      if (values.description) {
-        formData.append('description', values.description);
-      }
-
-      if (values.image_url) {
-        formData.append('image_url', values.image_url);
-      }
-
-      if (selectedImage) {
-        formData.append('image', selectedImage);
-      }
-
-      await onSubmit(formData);
+      await onSubmit({ ...values, image_key: imageKey });
 
       if (resetOnSuccess) {
         reset(EMPTY_VALUES);
@@ -227,7 +252,8 @@ export function StoreItemForm({
             ref={imageInputRef}
             id="itemImage"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={IMAGE_CONTENT_TYPES.join(',')}
+            disabled={isSubmitting}
             onChange={(event) => {
               updateSelectedImage(event.target.files?.[0] ?? null);
             }}
@@ -235,6 +261,14 @@ export function StoreItemForm({
           <FieldDescription>
             JPEG, PNG, or WebP up to 5MB. Leave blank to keep the current image.
           </FieldDescription>
+
+          {imageError && (
+            <FieldDescription className="text-destructive">{imageError}</FieldDescription>
+          )}
+
+          {uploadProgress !== null && (
+            <Progress value={uploadProgress} aria-label="Image upload progress" />
+          )}
 
           {previewUrl && (
             <div className="overflow-hidden rounded-2xl border border-border/60 bg-muted/40">
@@ -274,8 +308,12 @@ export function StoreItemForm({
 
         <Field>
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : submitLabel}
+            <Button type="submit" disabled={isSubmitting || imageError !== null}>
+              {uploadProgress !== null
+                ? 'Uploading image...'
+                : isSubmitting
+                  ? 'Saving...'
+                  : submitLabel}
             </Button>
 
             {actions}
