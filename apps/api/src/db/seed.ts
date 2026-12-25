@@ -125,8 +125,7 @@ async function resetDatabase() {
         account,
         session,
         verification,
-        "user",
-        schema_migrations
+        "user"
       RESTART IDENTITY CASCADE;
     `);
 
