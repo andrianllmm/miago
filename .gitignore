@@ -144,6 +144,3 @@ vite.config.ts.timestamp-*
 
 # Turbo
 .turbo
-
-# Local media uploads
-apps/api/uploads/

@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalEnv": ["PORT", "HOST", "DATABASE_URL", "WEB_URL"],
+  "globalEnv": ["PORT", "HOST", "DATABASE_URL", "WEB_URL", "STORAGE_*"],
   "tasks": {
     "dev": {
       "persistent": true,

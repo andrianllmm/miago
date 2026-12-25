@@ -1,7 +1,7 @@
-\restrict NCgfXsJV7nN5cXSjeUwIsF0iwuX1Nw9EBdInr4C9Zddx7HVIkRhr7cyeFcBhJKN
+\restrict ZLCcMO9RqgivQozzDrAaQBqlsYyvyLLoyhD7nGUldZqEXgmbolmd2TgjHfdQXe6
 
--- Dumped from database version 14.20 (Ubuntu 14.20-0ubuntu0.22.04.1)
--- Dumped by pg_dump version 14.20 (Ubuntu 14.20-0ubuntu0.22.04.1)
+-- Dumped from database version 14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)
+-- Dumped by pg_dump version 14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -183,6 +183,7 @@ CREATE TABLE public.store_item (
     is_available boolean DEFAULT true,
     image_url text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    image_key text,
     CONSTRAINT store_item_price_check CHECK ((price >= (0)::numeric))
 );
 
@@ -264,6 +265,14 @@ ALTER TABLE ONLY public.session
 
 ALTER TABLE ONLY public.session
     ADD CONSTRAINT session_token_key UNIQUE (token);
+
+
+--
+-- Name: store_item store_item_image_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_item
+    ADD CONSTRAINT store_item_image_key_key UNIQUE (image_key);
 
 
 --
@@ -459,7 +468,7 @@ ALTER TABLE ONLY public.session
 -- PostgreSQL database dump complete
 --
 
-\unrestrict NCgfXsJV7nN5cXSjeUwIsF0iwuX1Nw9EBdInr4C9Zddx7HVIkRhr7cyeFcBhJKN
+\unrestrict ZLCcMO9RqgivQozzDrAaQBqlsYyvyLLoyhD7nGUldZqEXgmbolmd2TgjHfdQXe6
 
 
 --
@@ -471,4 +480,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20260510051607'),
     ('20260511153205'),
     ('20260511153313'),
-    ('20260526101559');
+    ('20260526101559'),
+    ('20261225060000');

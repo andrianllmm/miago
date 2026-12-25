@@ -1,15 +1,21 @@
 import { sql } from 'slonik';
+import { z } from 'zod';
 import { getPool } from '../../db/pool.js';
 import {
   storeItemSchema,
   StoreItemsQuery,
   type CreateStoreItemInput,
-  type StoreItem,
   type UpdateStoreItemInput,
 } from '@repo/api';
 
+const storeItemRowSchema = storeItemSchema
+  .omit({ image_url: true })
+  .extend({ image_key: z.string().nullable() });
+
+export type StoreItemRow = z.infer<typeof storeItemRowSchema>;
+
 export class StoreItemsRepository {
-  async findAll(options: StoreItemsQuery = {}): Promise<StoreItem[]> {
+  async findAll(options: StoreItemsQuery = {}): Promise<StoreItemRow[]> {
     const pool = await getPool();
     const {
       storeId,
@@ -35,7 +41,7 @@ export class StoreItemsRepository {
           ? sql.fragment`price ${sortDirection}, created_at DESC`
           : sql.fragment`created_at ${sortDirection}, name ASC`;
 
-    const rows = await pool.any(sql.type(storeItemSchema)`
+    const rows = await pool.any(sql.type(storeItemRowSchema)`
       SELECT
         store_item_id,
         store_id,
@@ -43,7 +49,7 @@ export class StoreItemsRepository {
         description,
         price,
         COALESCE(is_available, true) AS is_available,
-        image_url,
+        image_key,
         created_at
       FROM store_item
       WHERE (${normalizedStoreId}::uuid IS NULL OR store_id = ${normalizedStoreId})
@@ -58,13 +64,13 @@ export class StoreItemsRepository {
       ORDER BY ${orderByClause}
     `);
 
-    return rows as StoreItem[];
+    return rows as StoreItemRow[];
   }
 
-  async findById(itemId: string): Promise<StoreItem | null> {
+  async findById(itemId: string): Promise<StoreItemRow | null> {
     const pool = await getPool();
 
-    const row = await pool.maybeOne(sql.type(storeItemSchema)`
+    const row = await pool.maybeOne(sql.type(storeItemRowSchema)`
       SELECT
         store_item_id,
         store_id,
@@ -72,26 +78,26 @@ export class StoreItemsRepository {
         description,
         price,
         COALESCE(is_available, true) AS is_available,
-        image_url,
+        image_key,
         created_at
       FROM store_item
       WHERE store_item_id = ${itemId}
     `);
 
-    return row as StoreItem | null;
+    return row as StoreItemRow | null;
   }
 
-  async create(storeId: string, input: CreateStoreItemInput): Promise<StoreItem> {
+  async create(storeId: string, input: CreateStoreItemInput): Promise<StoreItemRow> {
     const pool = await getPool();
 
-    const row = await pool.one(sql.type(storeItemSchema)`
+    const row = await pool.one(sql.type(storeItemRowSchema)`
       INSERT INTO store_item (
         store_id,
         name,
         description,
         price,
         is_available,
-        image_url
+        image_key
       )
       VALUES (
         ${storeId},
@@ -99,7 +105,7 @@ export class StoreItemsRepository {
         ${input.description ?? null},
         ${input.price},
         ${input.is_available ?? true},
-        ${input.image_url ?? null}
+        ${input.image_key ?? null}
       )
       RETURNING
         store_item_id,
@@ -108,24 +114,24 @@ export class StoreItemsRepository {
         description,
         price,
         COALESCE(is_available, true) AS is_available,
-        image_url,
+        image_key,
         created_at
     `);
 
-    return row as StoreItem;
+    return row as StoreItemRow;
   }
 
-  async update(itemId: string, input: UpdateStoreItemInput): Promise<StoreItem | null> {
+  async update(itemId: string, input: UpdateStoreItemInput): Promise<StoreItemRow | null> {
     const pool = await getPool();
 
-    const row = await pool.maybeOne(sql.type(storeItemSchema)`
+    const row = await pool.maybeOne(sql.type(storeItemRowSchema)`
       UPDATE store_item
       SET
         name = COALESCE(${input.name ?? null}, name),
         description = COALESCE(${input.description ?? null}, description),
         price = COALESCE(${input.price ?? null}, price),
         is_available = COALESCE(${input.is_available ?? null}, is_available),
-        image_url = COALESCE(${input.image_url ?? null}, image_url)
+        image_key = COALESCE(${input.image_key ?? null}, image_key)
       WHERE store_item_id = ${itemId}
       RETURNING
         store_item_id,
@@ -134,17 +140,17 @@ export class StoreItemsRepository {
         description,
         price,
         COALESCE(is_available, true) AS is_available,
-        image_url,
+        image_key,
         created_at
     `);
 
-    return row as StoreItem | null;
+    return row as StoreItemRow | null;
   }
 
-  async delete(itemId: string): Promise<StoreItem | null> {
+  async delete(itemId: string): Promise<StoreItemRow | null> {
     const pool = await getPool();
 
-    const row = await pool.maybeOne(sql.type(storeItemSchema)`
+    const row = await pool.maybeOne(sql.type(storeItemRowSchema)`
       DELETE FROM store_item
       WHERE store_item_id = ${itemId}
       RETURNING
@@ -154,10 +160,10 @@ export class StoreItemsRepository {
         description,
         price,
         COALESCE(is_available, true) AS is_available,
-        image_url,
+        image_key,
         created_at
     `);
 
-    return row as StoreItem | null;
+    return row as StoreItemRow | null;
   }
 }

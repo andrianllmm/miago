@@ -102,6 +102,29 @@ createdb -U postgres miago
 pnpm db:up
 ```
 
+### Image Storage Setup (optional)
+
+Item images are stored in any S3-compatible storage that supports presigned POST uploads. We use [Neon Object Storage](https://neon.com/docs/storage/overview), but switching providers only means copying the images and changing the `STORAGE_*` variables. Without storage, the app still runs, but vendors cannot upload images.
+
+With Neon:
+
+1. Create a Neon branch for development, so your uploads stay out of production.
+2. On that branch, create a **public** bucket named `miago-images`. Access cannot be changed later.
+3. Create a credential with the `storage:read` and `storage:write` scopes.
+4. Fill in the `STORAGE_*` variables in `apps/api/.env`. Set `STORAGE_PUBLIC_URL` only if the provider serves public files from a different URL than `STORAGE_ENDPOINT/STORAGE_BUCKET`.
+5. Allow browser uploads from `WEB_URL` only:
+
+```sh
+pnpm --filter api storage:cors
+```
+
+List images that no item uses, then delete them. `DATABASE_URL` and `STORAGE_*` must belong to the same environment, or images still in use could be deleted.
+
+```sh
+pnpm --filter api storage:clean
+pnpm --filter api storage:clean --delete
+```
+
 ### Run Development Server
 
 ```sh

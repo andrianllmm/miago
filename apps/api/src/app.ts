@@ -1,9 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import multer from 'multer';
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import os from 'node:os';
 import { env } from './config/env.js';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './modules/auth/auth.config.js';
@@ -17,11 +13,9 @@ import storeItemsRoutes from './modules/store-items/store-items.routes.js';
 import ordersRoutes from './modules/orders/orders.routes.js';
 import deliveriesRoutes from './modules/deliveries/deliveries.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
+import { InvalidImageError, StorageNotConfiguredError } from './modules/storage/storage.errors.js';
 
 const app = express();
-const uploadsDir = process.env.UPLOADS_DIR ?? join(os.tmpdir(), 'miago-uploads');
-
-mkdirSync(uploadsDir, { recursive: true });
 
 const allowedWebOrigins = [env.WEB_URL];
 
@@ -47,7 +41,6 @@ app.use(
 app.all('/api/auth/{*any}', toNodeHandler(auth));
 
 app.use(express.json());
-app.use('/uploads', express.static(uploadsDir));
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
@@ -79,12 +72,12 @@ app.use('/deliveries', deliveriesRoutes);
 
 app.use(
   (error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    if (error instanceof multer.MulterError) {
-      if (error.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: 'Image must be 5MB or smaller' });
-      }
-
+    if (error instanceof InvalidImageError) {
       return res.status(400).json({ message: error.message });
+    }
+
+    if (error instanceof StorageNotConfiguredError) {
+      return res.status(503).json({ message: error.message });
     }
 
     if (error instanceof Error) {
