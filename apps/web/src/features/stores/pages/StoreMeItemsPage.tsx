@@ -4,8 +4,11 @@ import { authClient } from '@/shared/lib/authClient';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useStoreByUser } from '../hooks/use-store-by-user';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreMeItemsPage() {
+  usePageMeta('My items');
+
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? '';
 

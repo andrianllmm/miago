@@ -9,8 +9,11 @@ import { useCreateStoreItem } from '../hooks/use-create-store-item';
 import { StoreItemForm } from '../components/StoreItemForm';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft } from '@hugeicons/core-free-icons';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreItemNewPage() {
+  usePageMeta('Add item');
+
   const navigate = useNavigate();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? '';

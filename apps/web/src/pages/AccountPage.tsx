@@ -3,8 +3,11 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Separator } from '@/shared/components/ui/separator';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { UserAvatar } from '@/shared/components/UserAvatar';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function AccountPage() {
+  usePageMeta('Account');
+
   const { data: session, isPending } = authClient.useSession();
 
   if (isPending) {

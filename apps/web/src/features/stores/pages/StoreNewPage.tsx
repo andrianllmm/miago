@@ -7,8 +7,11 @@ import { Button } from '@/shared/components/ui/button';
 import { useStoreByUser } from '../hooks/use-store-by-user';
 import { useCreateStore } from '../hooks/use-create-store';
 import { StoreProfileForm } from '../components/StoreProfileForm';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreNewPage() {
+  usePageMeta('Create store');
+
   const navigate = useNavigate();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? '';

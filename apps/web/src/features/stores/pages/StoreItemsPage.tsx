@@ -10,6 +10,7 @@ import { useStoreFilters } from '../hooks/use-store-filters';
 
 import { StoreItemsGrid } from '../components/StoreItemsGrid';
 import { StoreItemsFilters } from '../components/StoreItemsFilters';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreItemsPage() {
   const { id: storeId = '' } = useParams();
@@ -28,6 +29,11 @@ export function StoreItemsPage() {
 
   const { data: session } = authClient.useSession();
   const { data: store, isPending: isStorePending } = useStore(storeId);
+
+  usePageMeta(
+    store ? `${store.store_name}'s menu` : 'Menu',
+    store ? `See the menu at ${store.store_name} and order for delivery on MiaGo.` : undefined,
+  );
 
   const {
     data: items,

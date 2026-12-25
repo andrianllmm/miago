@@ -11,8 +11,11 @@ import { DateRangePicker } from '../components/analytics/DateRangePicker';
 import { TopItemsTable } from '../components/analytics/TopItemsTable';
 import { OrderStatusBreakdownCard } from '../components/analytics/OrderStatusBreakdownCard';
 import { DailyMetricsChart } from '../components/analytics/DailyMetricsChart';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function StoreAnalyticsPage() {
+  usePageMeta('Store analytics');
+
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? '';
 

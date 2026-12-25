@@ -1,8 +1,11 @@
 import { Spinner } from '@/shared/components/ui/spinner';
 import { useDeliveries } from '../hooks/use-deliveries';
 import { OrderCard } from '../../orders/component/OrderCard';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function DeliveriesHistoryPage() {
+  usePageMeta('Delivery history');
+
   const { data: deliveries, isPending } = useDeliveries();
   const deliveryList = Array.isArray(deliveries) ? deliveries : [];
 

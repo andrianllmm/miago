@@ -4,8 +4,11 @@ import { Spinner } from '@/shared/components/ui/spinner';
 import { useAcceptDelivery } from '../hooks/use-accept-delivery';
 import { useDeliveryOffers } from '../hooks/use-delivery-offers';
 import { OrderCard } from '../../orders/component/OrderCard';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function OffersPage() {
+  usePageMeta('Available deliveries');
+
   const { data: offers, isPending } = useDeliveryOffers();
   const acceptDelivery = useAcceptDelivery();
 

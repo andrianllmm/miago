@@ -13,8 +13,11 @@ import { CartItemCard } from '../component/CartItemCard';
 import { PlaceOrderForm } from '../component/PlaceOrderForm';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ShoppingCartIcon } from '@hugeicons/core-free-icons';
+import { usePageMeta } from '@/shared/hooks/use-page-meta';
 
 export function CartPage() {
+  usePageMeta('Cart');
+
   const { data: cart, isPending } = useCart();
   const removeCartItem = useRemoveCartItem();
   const updateQuantity = useUpdateCartItemQuantity();
